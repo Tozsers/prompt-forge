@@ -1,0 +1,9 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=Prompt Forge
+Comment=AI image generation prompt manager
+Exec=bash -c "cd /home/sas/Asztal/Cloude/prompt_forge && ./start.sh"
+Icon=accessories-text-editor
+Terminal=true
+Categories=Graphics;Utility;

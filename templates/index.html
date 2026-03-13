@@ -1,0 +1,608 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Prompt Forge</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Segoe UI',system-ui,sans-serif;background:#0d1117;color:#c9d1d9;min-height:100vh;display:flex;flex-direction:column}
+.header{background:#161b22;border-bottom:1px solid #30363d;padding:11px 20px;display:flex;align-items:center;gap:10px;flex-shrink:0}
+.header h1{font-size:17px;font-weight:700;color:#f0f6fc}
+.logo{font-size:20px}
+.header-actions{margin-left:auto;display:flex;gap:8px;align-items:center}
+.lang-toggle{background:#21262d;border:1px solid #30363d;border-radius:6px;color:#c9d1d9;padding:4px 10px;font-size:12px;cursor:pointer;font-weight:600;transition:all .15s}
+.lang-toggle:hover{background:#30363d}
+.layout{display:flex;flex:1;overflow:hidden}
+.sidebar{width:220px;background:#161b22;border-right:1px solid #30363d;display:flex;flex-direction:column;overflow-y:auto;flex-shrink:0}
+.main{flex:1;display:flex;flex-direction:column;overflow:hidden}
+.toolbar{padding:10px 16px;border-bottom:1px solid #30363d;display:flex;gap:8px;align-items:center;flex-shrink:0;flex-wrap:wrap}
+.search-input{flex:1;min-width:160px;background:#0d1117;border:1px solid #30363d;border-radius:6px;color:#c9d1d9;padding:6px 10px;font-size:13px;outline:none}
+.search-input:focus{border-color:#58a6ff}
+.sidebar-section{padding:10px 14px 6px;font-size:11px;font-weight:600;color:#8b949e;text-transform:uppercase;letter-spacing:.5px}
+.sidebar-item{padding:7px 14px;cursor:pointer;font-size:13px;color:#8b949e;border-left:3px solid transparent;display:flex;justify-content:space-between;align-items:center;transition:all .15s}
+.sidebar-item:hover{background:#21262d;color:#c9d1d9}
+.sidebar-item.active{background:#21262d;color:#f0f6fc;border-left-color:#f78166}
+.sidebar-count{font-size:11px;background:#21262d;padding:1px 7px;border-radius:10px;color:#6e7681}
+.sidebar-item.active .sidebar-count{background:#30363d}
+.cards{flex:1;overflow-y:auto;padding:16px}
+.cards-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
+.card{background:#161b22;border:1px solid #30363d;border-radius:8px;padding:14px;cursor:pointer;transition:border-color .15s;display:flex;flex-direction:column;gap:8px}
+.card:hover{border-color:#58a6ff}
+.card-img img{width:100%;height:120px;object-fit:cover;border-radius:5px}
+.card-title{font-size:14px;font-weight:600;color:#f0f6fc}
+.card-text{font-size:12px;color:#8b949e;line-height:1.5;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.card-meta{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.tag{font-size:11px;padding:2px 8px;border-radius:12px;background:#21262d;color:#8b949e;border:1px solid #30363d;cursor:pointer;transition:all .15s}
+.tag:hover{background:#30363d;color:#c9d1d9}
+.tag.active-tag{background:#1f6feb30;color:#58a6ff;border-color:#1f6feb60}
+.cat-badge{font-size:11px;padding:2px 8px;border-radius:12px;background:#2ea04320;color:#3fb950;border:1px solid #2ea04360}
+.btn{padding:6px 13px;border-radius:6px;border:1px solid;cursor:pointer;font-size:13px;font-weight:500;transition:all .15s;white-space:nowrap}
+.btn-primary{background:#238636;border-color:#2ea043;color:#fff}
+.btn-primary:hover{background:#2ea043}
+.btn-secondary{background:#21262d;border-color:#30363d;color:#c9d1d9}
+.btn-secondary:hover{background:#30363d}
+.btn-danger{background:transparent;border-color:#f85149;color:#f85149}
+.btn-danger:hover{background:#da361420}
+.btn-warning{background:#9e6a0320;border-color:#9e6a0360;color:#d29922}
+.btn-warning:hover{background:#9e6a0340}
+.btn-sm{padding:4px 10px;font-size:12px}
+.modal-overlay{position:fixed;inset:0;background:#00000085;display:flex;align-items:center;justify-content:center;z-index:100}
+.modal{background:#161b22;border:1px solid #30363d;border-radius:12px;padding:22px;width:580px;max-width:95vw;max-height:90vh;overflow-y:auto}
+.modal h2{font-size:16px;color:#f0f6fc;margin-bottom:16px}
+.modal-actions{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}
+.modal-wide{width:700px}
+.form-group{margin-bottom:13px}
+.form-group label{display:block;font-size:11px;font-weight:600;color:#8b949e;margin-bottom:5px;text-transform:uppercase;letter-spacing:.4px}
+.form-group input,.form-group select,.form-group textarea{width:100%;background:#0d1117;border:1px solid #30363d;border-radius:6px;color:#c9d1d9;padding:8px 11px;font-size:13px;outline:none;transition:border-color .15s}
+.form-group input:focus,.form-group select:focus,.form-group textarea:focus{border-color:#58a6ff}
+.form-group select option{background:#161b22}
+.form-group textarea{font-family:'Cascadia Code','Fira Code',monospace;resize:vertical;min-height:100px;line-height:1.5}
+.tag-input-wrap{display:flex;gap:6px;flex-wrap:wrap;background:#0d1117;border:1px solid #30363d;border-radius:6px;padding:6px;min-height:38px;align-items:center;cursor:text}
+.tag-input-wrap:focus-within{border-color:#58a6ff}
+.tag-chip{background:#1f6feb30;color:#58a6ff;border:1px solid #1f6feb60;border-radius:12px;padding:2px 8px;font-size:12px;display:flex;align-items:center;gap:4px}
+.tag-chip button{background:none;border:none;color:#58a6ff;cursor:pointer;padding:0;font-size:12px;line-height:1}
+.tag-input-inner{background:none;border:none;outline:none;color:#c9d1d9;font-size:13px;min-width:80px;flex:1}
+.inject-panel{background:#161b22;border:1px solid #30363d;border-radius:8px;padding:14px;margin-bottom:0}
+.inject-panel h3{font-size:13px;font-weight:600;color:#f0f6fc;margin-bottom:10px}
+.inject-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.inject-label{font-size:11px;color:#8b949e;display:block;margin-bottom:4px}
+.drop-zone{border:2px dashed #30363d;border-radius:8px;padding:32px;text-align:center;color:#6e7681;font-size:13px;transition:all .15s;cursor:pointer}
+.drop-zone:hover,.drop-zone.drag-over{border-color:#58a6ff;background:#1f6feb08;color:#58a6ff}
+.drop-zone input[type=file]{display:none}
+.empty{text-align:center;padding:60px 24px;color:#6e7681}
+.empty .icon{font-size:48px;margin-bottom:12px}
+.toast{position:fixed;bottom:20px;right:20px;background:#238636;color:#fff;padding:9px 16px;border-radius:8px;font-size:13px;z-index:200;animation:fadeIn .2s}
+.toast.error{background:#da3614}
+@keyframes fadeIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+::-webkit-scrollbar{width:5px;height:5px}
+::-webkit-scrollbar-track{background:#0d1117}
+::-webkit-scrollbar-thumb{background:#30363d;border-radius:3px}
+::-webkit-scrollbar-thumb:hover{background:#484f58}
+.hidden{display:none!important}
+.inject-wrap{padding:12px 16px 0;flex-shrink:0}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <span class="logo">⚒️</span>
+  <h1>Prompt Forge</h1>
+  <div class="header-actions">
+    <button class="lang-toggle" onclick="toggleLang()" id="lang-btn">🇭🇺 Magyar</button>
+    <button class="btn btn-warning btn-sm" onclick="showImportModal()" data-i18n="btn_import">⬆ Import</button>
+    <button class="btn btn-secondary btn-sm" onclick="showExportModal()" data-i18n="btn_export">⬇ Export</button>
+    <button class="btn btn-secondary btn-sm" onclick="showSettingsModal()">⚙ <span data-i18n="btn_settings">Settings</span></button>
+    <button class="btn btn-primary btn-sm" onclick="showEditModal()" data-i18n="btn_new">+ New Prompt</button>
+  </div>
+</div>
+
+<div class="layout">
+  <div class="sidebar">
+    <div class="sidebar-section" data-i18n="sidebar_categories">Categories</div>
+    <div class="sidebar-item active" data-cat="" onclick="filterCat('')">
+      <span data-i18n="sidebar_all">All</span> <span class="sidebar-count" id="cat-all">0</span>
+    </div>
+    <div id="cat-list"></div>
+    <div class="sidebar-section" style="margin-top:8px" data-i18n="sidebar_tags">Tags</div>
+    <div id="tag-list"></div>
+    <div style="padding:14px;margin-top:auto">
+      <button class="btn btn-secondary btn-sm" style="width:100%" onclick="loadDemo()" data-i18n="btn_demo">🎲 Demo data</button>
+    </div>
+  </div>
+
+  <div class="main">
+    <div class="inject-wrap">
+      <div class="inject-panel">
+        <h3>⚡ <span data-i18n="inject_title">Global Suffix / Prefix Injection</span></h3>
+        <div class="inject-row">
+          <div>
+            <label class="inject-label" data-i18n="inject_prefix_label">PREFIX (added before each prompt)</label>
+            <input type="text" id="global-prefix" data-i18n-placeholder="inject_prefix_ph" placeholder="e.g. masterpiece, best quality," style="width:100%;background:#0d1117;border:1px solid #30363d;border-radius:6px;color:#c9d1d9;padding:6px 10px;font-size:12px;outline:none" oninput="saveSettingsDebounced()">
+          </div>
+          <div>
+            <label class="inject-label" data-i18n="inject_suffix_label">SUFFIX (added after each prompt)</label>
+            <input type="text" id="global-suffix" data-i18n-placeholder="inject_suffix_ph" placeholder="e.g. --ar 16:9 --v 6.0" style="width:100%;background:#0d1117;border:1px solid #30363d;border-radius:6px;color:#c9d1d9;padding:6px 10px;font-size:12px;outline:none" oninput="saveSettingsDebounced()">
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="toolbar">
+      <input type="text" class="search-input" id="search" data-i18n-placeholder="search_ph" placeholder="Search prompts..." oninput="doSearch()">
+      <span id="result-count" style="font-size:12px;color:#6e7681;white-space:nowrap"></span>
+    </div>
+
+    <div class="cards">
+      <div class="cards-grid" id="cards-grid"></div>
+      <div id="cards-empty" class="empty hidden">
+        <div class="icon">✨</div>
+        <p data-i18n="empty_text">No prompts yet.<br>Click <strong>+ New Prompt</strong> or load <strong>Demo data</strong></p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Edit modal -->
+<div id="edit-modal" class="modal-overlay hidden">
+  <div class="modal modal-wide">
+    <h2 id="edit-title">New Prompt</h2>
+    <div class="form-group">
+      <label data-i18n="form_title">Title</label>
+      <input type="text" id="e-title" data-i18n-placeholder="form_title_ph" placeholder="Short descriptive title">
+    </div>
+    <div class="form-group">
+      <label data-i18n="form_text">Prompt text</label>
+      <textarea id="e-text" rows="5" data-i18n-placeholder="form_text_ph" placeholder="Your full prompt text..."></textarea>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+      <div class="form-group">
+        <label data-i18n="form_category">Category</label>
+        <input type="text" id="e-category" data-i18n-placeholder="form_category_ph" placeholder="e.g. Landscapes, Characters...">
+      </div>
+      <div class="form-group">
+        <label data-i18n="form_image_url">Image URL (optional)</label>
+        <input type="text" id="e-image-url" placeholder="https://...">
+      </div>
+    </div>
+    <div class="form-group">
+      <label data-i18n="form_tags">Tags (press Enter or comma to add)</label>
+      <div class="tag-input-wrap" id="tag-wrap" onclick="document.getElementById('tag-input-inner').focus()">
+        <input type="text" id="tag-input-inner" class="tag-input-inner" data-i18n-placeholder="form_tags_ph" placeholder="Add tag..." onkeydown="handleTagInput(event)">
+      </div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-danger btn-sm" id="delete-btn" onclick="deletePrompt()" style="margin-right:auto" data-i18n="btn_delete">Delete</button>
+      <button class="btn btn-secondary" onclick="closeEditModal()" data-i18n="btn_cancel">Cancel</button>
+      <button class="btn btn-primary" onclick="savePrompt()" data-i18n="btn_save">Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- Import modal -->
+<div id="import-modal" class="modal-overlay hidden">
+  <div class="modal">
+    <h2 data-i18n="import_title">Import Prompts</h2>
+    <div class="form-group">
+      <label data-i18n="import_category">Category for imported prompts</label>
+      <input type="text" id="import-cat" value="Imported">
+    </div>
+    <div class="form-group">
+      <label data-i18n="import_drop_label">Drop .txt file or paste text (one prompt per line)</label>
+      <div class="drop-zone" id="drop-zone" onclick="document.getElementById('file-input').click()" ondragover="onDragOver(event)" ondragleave="onDragLeave(event)" ondrop="onDrop(event)">
+        <input type="file" id="file-input" accept=".txt" onchange="onFileSelect(event)">
+        <div data-i18n="import_drop_hint">📄 Drop .txt file here or click to browse</div>
+      </div>
+    </div>
+    <div class="form-group">
+      <label data-i18n="import_paste_label">Or paste directly</label>
+      <textarea id="import-text" rows="8" data-i18n-placeholder="import_paste_ph" placeholder="One prompt per line..."></textarea>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-secondary" onclick="closeImportModal()" data-i18n="btn_cancel">Cancel</button>
+      <button class="btn btn-primary" onclick="doImport()" data-i18n="btn_import_do">Import</button>
+    </div>
+  </div>
+</div>
+
+<!-- Export modal -->
+<div id="export-modal" class="modal-overlay hidden">
+  <div class="modal">
+    <h2 data-i18n="export_title">Export Prompts</h2>
+    <p style="font-size:13px;color:#8b949e;margin-bottom:14px" data-i18n="export_desc">Exports currently filtered prompts with active prefix/suffix applied.</p>
+    <div class="form-group">
+      <label data-i18n="export_preview">Preview</label>
+      <textarea id="export-preview" rows="10" readonly style="width:100%;background:#0d1117;border:1px solid #30363d;border-radius:6px;color:#8b949e;padding:10px;font-size:12px;font-family:monospace;outline:none;resize:vertical"></textarea>
+    </div>
+    <div id="export-count" style="font-size:12px;color:#6e7681;margin-bottom:12px"></div>
+    <div class="modal-actions">
+      <button class="btn btn-secondary" onclick="closeExportModal()" data-i18n="btn_close">Close</button>
+      <button class="btn btn-primary" onclick="downloadExport()" data-i18n="btn_download">⬇ Download .txt</button>
+    </div>
+  </div>
+</div>
+
+<!-- Settings modal -->
+<div id="settings-modal" class="modal-overlay hidden">
+  <div class="modal">
+    <h2>⚙ <span data-i18n="settings_title">Settings</span></h2>
+    <p style="font-size:13px;color:#8b949e;margin-bottom:16px" data-i18n="settings_desc">Global suffix/prefix is also editable directly in the main toolbar.</p>
+    <div class="form-group">
+      <label data-i18n="form_prefix">Global Prefix</label>
+      <input type="text" id="s-prefix" data-i18n-placeholder="settings_prefix_ph" placeholder="Added before every prompt on export">
+    </div>
+    <div class="form-group">
+      <label data-i18n="form_suffix">Global Suffix</label>
+      <input type="text" id="s-suffix" data-i18n-placeholder="settings_suffix_ph" placeholder="Added after every prompt on export">
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-secondary" onclick="closeSettingsModal()" data-i18n="btn_cancel">Cancel</button>
+      <button class="btn btn-primary" onclick="saveSettings()" data-i18n="btn_save">Save</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ─── i18n ───────────────────────────────────────────────
+const LANGS = {
+  en: {
+    btn_import: '⬆ Import', btn_export: '⬇ Export', btn_settings: 'Settings',
+    btn_new: '+ New Prompt', btn_demo: '🎲 Demo data', btn_delete: 'Delete',
+    btn_cancel: 'Cancel', btn_save: 'Save', btn_close: 'Close',
+    btn_download: '⬇ Download .txt', btn_import_do: 'Import',
+    sidebar_categories: 'Categories', sidebar_all: 'All', sidebar_tags: 'Tags',
+    inject_title: 'Global Suffix / Prefix Injection',
+    inject_prefix_label: 'PREFIX (added before each prompt)',
+    inject_suffix_label: 'SUFFIX (added after each prompt)',
+    inject_prefix_ph: 'e.g. masterpiece, best quality,',
+    inject_suffix_ph: 'e.g. --ar 16:9 --v 6.0',
+    search_ph: 'Search prompts...',
+    empty_text: 'No prompts yet.<br>Click <strong>+ New Prompt</strong> or load <strong>Demo data</strong>',
+    form_title: 'Title', form_title_ph: 'Short descriptive title',
+    form_text: 'Prompt text', form_text_ph: 'Your full prompt text...',
+    form_category: 'Category', form_category_ph: 'e.g. Landscapes, Characters...',
+    form_image_url: 'Image URL (optional)',
+    form_tags: 'Tags (press Enter or comma to add)', form_tags_ph: 'Add tag...',
+    form_prefix: 'Global Prefix', form_suffix: 'Global Suffix',
+    import_title: 'Import Prompts', import_category: 'Category for imported prompts',
+    import_drop_label: 'Drop .txt file or paste text (one prompt per line)',
+    import_drop_hint: '📄 Drop .txt file here or click to browse',
+    import_paste_label: 'Or paste directly', import_paste_ph: 'One prompt per line...',
+    export_title: 'Export Prompts',
+    export_desc: 'Exports currently filtered prompts with active prefix/suffix applied.',
+    export_preview: 'Preview',
+    settings_title: 'Settings',
+    settings_desc: 'Global suffix/prefix is also editable directly in the main toolbar.',
+    settings_prefix_ph: 'Added before every prompt on export',
+    settings_suffix_ph: 'Added after every prompt on export',
+    edit_new: 'New Prompt', edit_edit: 'Edit Prompt',
+    result_prompts: (n) => `${n} prompt${n!==1?'s':''}`,
+    confirm_delete: 'Delete this prompt?',
+    confirm_demo: 'Load demo prompts? This will add 6 sample prompts.',
+    toast_updated: 'Updated!', toast_created: 'Created!', toast_deleted: 'Deleted',
+    toast_imported: (n) => `Imported ${n} prompts!`,
+    toast_saved: 'Settings saved!', toast_downloaded: 'Downloaded!',
+    toast_nothing: 'Nothing to import',
+    toast_required: 'Prompt text required',
+    lang_switch: '🇭🇺 Magyar',
+  },
+  hu: {
+    btn_import: '⬆ Import', btn_export: '⬇ Export', btn_settings: 'Beállítások',
+    btn_new: '+ Új Prompt', btn_demo: '🎲 Demo adatok', btn_delete: 'Törlés',
+    btn_cancel: 'Mégse', btn_save: 'Mentés', btn_close: 'Bezárás',
+    btn_download: '⬇ Letöltés .txt', btn_import_do: 'Importálás',
+    sidebar_categories: 'Kategóriák', sidebar_all: 'Összes', sidebar_tags: 'Tagek',
+    inject_title: 'Globális Suffix / Prefix Injekció',
+    inject_prefix_label: 'PREFIX (minden prompt elé kerül)',
+    inject_suffix_label: 'SUFFIX (minden prompt után kerül)',
+    inject_prefix_ph: 'pl. remekalkotás, legjobb minőség,',
+    inject_suffix_ph: 'pl. --ar 16:9 --v 6.0',
+    search_ph: 'Keresés a promptok között...',
+    empty_text: 'Még nincs prompt.<br>Kattints az <strong>Új Prompt</strong> gombra vagy töltsd be a <strong>Demo adatokat</strong>',
+    form_title: 'Cím', form_title_ph: 'Rövid, leíró cím',
+    form_text: 'Prompt szövege', form_text_ph: 'A teljes prompt szövege...',
+    form_category: 'Kategória', form_category_ph: 'pl. Tájképek, Karakterek...',
+    form_image_url: 'Kép URL (opcionális)',
+    form_tags: 'Tagek (Enter vagy vessző = hozzáadás)', form_tags_ph: 'Tag hozzáadása...',
+    form_prefix: 'Globális Prefix', form_suffix: 'Globális Suffix',
+    import_title: 'Promptok importálása', import_category: 'Kategória az importált promptokhoz',
+    import_drop_label: '.txt fájl húzása vagy szöveg beillesztése (soronként egy prompt)',
+    import_drop_hint: '📄 Húzd ide a .txt fájlt vagy kattints a böngészéshez',
+    import_paste_label: 'Vagy illeszd be közvetlenül', import_paste_ph: 'Soronként egy prompt...',
+    export_title: 'Promptok exportálása',
+    export_desc: 'Az aktuálisan szűrt promptokat exportálja az aktív prefix/suffix-szel.',
+    export_preview: 'Előnézet',
+    settings_title: 'Beállítások',
+    settings_desc: 'A globális suffix/prefix közvetlenül a fő eszköztárban is szerkeszthető.',
+    settings_prefix_ph: 'Exportnál minden prompt elé kerül',
+    settings_suffix_ph: 'Exportnál minden prompt után kerül',
+    edit_new: 'Új Prompt', edit_edit: 'Prompt szerkesztése',
+    result_prompts: (n) => `${n} prompt`,
+    confirm_delete: 'Törlöd ezt a promptot?',
+    confirm_demo: 'Betöltöd a demo promptokat? Ez 6 minta promptot ad hozzá.',
+    toast_updated: 'Frissítve!', toast_created: 'Létrehozva!', toast_deleted: 'Törölve',
+    toast_imported: (n) => `${n} prompt importálva!`,
+    toast_saved: 'Beállítások mentve!', toast_downloaded: 'Letöltve!',
+    toast_nothing: 'Nincs mit importálni',
+    toast_required: 'A prompt szövege kötelező',
+    lang_switch: '🇬🇧 English',
+  }
+};
+
+let lang = localStorage.getItem('pf_lang') || 'en';
+
+function t(key) { return LANGS[lang][key] || LANGS['en'][key] || key; }
+
+function applyLang() {
+  document.querySelectorAll('[data-i18n]').forEach(el => {
+    const key = el.getAttribute('data-i18n');
+    const val = t(key);
+    if (typeof val === 'string') el.innerHTML = val;
+  });
+  document.querySelectorAll('[data-i18n-placeholder]').forEach(el => {
+    el.placeholder = t(el.getAttribute('data-i18n-placeholder'));
+  });
+  document.getElementById('lang-btn').textContent = t('lang_switch');
+  document.documentElement.lang = lang;
+}
+
+function toggleLang() {
+  lang = lang === 'en' ? 'hu' : 'en';
+  localStorage.setItem('pf_lang', lang);
+  applyLang();
+  renderCards();
+}
+
+// ─── App state ───────────────────────────────────────────
+let allPrompts = [];
+let activeCat = '';
+let activeTag = '';
+let currentTags = [];
+let editingId = null;
+let settingsDebounceTimer = null;
+
+// ─── Load ────────────────────────────────────────────────
+async function loadAll() {
+  await loadSettings();
+  await loadPrompts();
+  await loadSidebar();
+}
+
+async function loadPrompts() {
+  const q = document.getElementById('search').value;
+  const params = new URLSearchParams();
+  if (q) params.set('q', q);
+  if (activeCat) params.set('category', activeCat);
+  if (activeTag) params.set('tag', activeTag);
+  const res = await fetch('/api/prompts?' + params);
+  allPrompts = await res.json();
+  renderCards();
+}
+
+async function loadSidebar() {
+  const [cats, tags, allRes] = await Promise.all([
+    fetch('/api/categories').then(r=>r.json()),
+    fetch('/api/tags').then(r=>r.json()),
+    fetch('/api/prompts').then(r=>r.json())
+  ]);
+  document.getElementById('cat-all').textContent = allRes.length;
+  const catList = document.getElementById('cat-list');
+  catList.innerHTML = cats.map(c => `
+    <div class="sidebar-item ${activeCat===c.category?'active':''}" data-cat="${esc(c.category)}" onclick="filterCat('${esc(c.category)}')">
+      ${esc(c.category)} <span class="sidebar-count">${c.cnt}</span>
+    </div>`).join('');
+  const tagList = document.getElementById('tag-list');
+  tagList.innerHTML = tags.slice(0,30).map(t => `
+    <div class="sidebar-item ${activeTag===t.tag?'active':''}" onclick="filterTag('${esc(t.tag)}')">
+      #${esc(t.tag)} <span class="sidebar-count">${t.count}</span>
+    </div>`).join('');
+}
+
+async function loadSettings() {
+  const res = await fetch('/api/settings');
+  const s = await res.json();
+  document.getElementById('global-prefix').value = s.global_prefix || '';
+  document.getElementById('global-suffix').value = s.global_suffix || '';
+}
+
+// ─── Render ──────────────────────────────────────────────
+function renderCards() {
+  const grid = document.getElementById('cards-grid');
+  const empty = document.getElementById('cards-empty');
+  document.getElementById('result-count').textContent = t('result_prompts')(allPrompts.length);
+  if (allPrompts.length === 0) { grid.innerHTML=''; empty.classList.remove('hidden'); return; }
+  empty.classList.add('hidden');
+  grid.innerHTML = allPrompts.map(p => `
+    <div class="card" onclick="showEditModal(${p.id})">
+      ${p.image_url ? `<div><img src="${esc(p.image_url)}" alt="" onerror="this.parentElement.remove()" style="width:100%;height:120px;object-fit:cover;border-radius:5px"></div>` : ''}
+      <div class="card-title">${esc(p.title||'Untitled')}</div>
+      <div class="card-text">${esc(p.text)}</div>
+      <div class="card-meta">
+        <span class="cat-badge">${esc(p.category)}</span>
+        ${p.tags.map(tg=>`<span class="tag ${activeTag===tg?'active-tag':''}" onclick="event.stopPropagation();filterTag('${esc(tg)}')">#${esc(tg)}</span>`).join('')}
+      </div>
+    </div>`).join('');
+}
+
+// ─── Filters ─────────────────────────────────────────────
+function filterCat(cat) {
+  activeCat = cat; activeTag = '';
+  document.querySelectorAll('[data-cat]').forEach(el => el.classList.toggle('active', el.dataset.cat === cat));
+  loadPrompts(); loadSidebar();
+}
+function filterTag(tag) {
+  activeTag = activeTag === tag ? '' : tag; activeCat = '';
+  loadPrompts(); loadSidebar();
+}
+function doSearch() { loadPrompts(); }
+
+// ─── Edit modal ──────────────────────────────────────────
+async function showEditModal(id=null) {
+  editingId = id; currentTags = [];
+  ['e-title','e-text','e-image-url'].forEach(i => document.getElementById(i).value = '');
+  document.getElementById('e-category').value = activeCat || 'General';
+  document.getElementById('delete-btn').classList.toggle('hidden', !id);
+  renderTagChips();
+  if (id) {
+    document.getElementById('edit-title').textContent = t('edit_edit');
+    const res = await fetch('/api/prompts/'+id);
+    const p = await res.json();
+    document.getElementById('e-title').value = p.title;
+    document.getElementById('e-text').value = p.text;
+    document.getElementById('e-category').value = p.category;
+    document.getElementById('e-image-url').value = p.image_url||'';
+    currentTags = p.tags||[];
+    renderTagChips();
+  } else {
+    document.getElementById('edit-title').textContent = t('edit_new');
+  }
+  document.getElementById('edit-modal').classList.remove('hidden');
+}
+function closeEditModal() { document.getElementById('edit-modal').classList.add('hidden'); editingId=null; }
+
+async function savePrompt() {
+  const data = {
+    title: document.getElementById('e-title').value.trim(),
+    text: document.getElementById('e-text').value.trim(),
+    category: document.getElementById('e-category').value.trim()||'General',
+    tags: currentTags,
+    image_url: document.getElementById('e-image-url').value.trim()
+  };
+  if (!data.text) { toast(t('toast_required'), true); return; }
+  if (!data.title) data.title = data.text.slice(0,60);
+  const url = editingId ? '/api/prompts/'+editingId : '/api/prompts';
+  const res = await fetch(url, {method: editingId?'PUT':'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(data)});
+  const r = await res.json();
+  if (r.ok) { toast(editingId ? t('toast_updated') : t('toast_created')); closeEditModal(); loadAll(); }
+  else toast(r.error, true);
+}
+
+async function deletePrompt() {
+  if (!editingId || !confirm(t('confirm_delete'))) return;
+  const res = await fetch('/api/prompts/'+editingId, {method:'DELETE'});
+  const r = await res.json();
+  if (r.ok) { toast(t('toast_deleted')); closeEditModal(); loadAll(); }
+  else toast(r.error, true);
+}
+
+// ─── Tags ────────────────────────────────────────────────
+function handleTagInput(e) {
+  const input = document.getElementById('tag-input-inner');
+  if (e.key==='Enter'||e.key===',') {
+    e.preventDefault();
+    const val = input.value.replace(/,/g,'').trim();
+    if (val && !currentTags.includes(val)) { currentTags.push(val); renderTagChips(); }
+    input.value='';
+  } else if (e.key==='Backspace' && input.value==='' && currentTags.length) {
+    currentTags.pop(); renderTagChips();
+  }
+}
+function removeTag(i) { currentTags.splice(i,1); renderTagChips(); }
+function renderTagChips() {
+  const wrap = document.getElementById('tag-wrap');
+  const inner = document.getElementById('tag-input-inner');
+  wrap.innerHTML='';
+  currentTags.forEach((tg,i) => {
+    const chip = document.createElement('div');
+    chip.className='tag-chip';
+    chip.innerHTML=`${esc(tg)}<button onclick="removeTag(${i})">×</button>`;
+    wrap.appendChild(chip);
+  });
+  wrap.appendChild(inner);
+}
+
+// ─── Import ──────────────────────────────────────────────
+function showImportModal() { document.getElementById('import-text').value=''; document.getElementById('import-modal').classList.remove('hidden'); }
+function closeImportModal() { document.getElementById('import-modal').classList.add('hidden'); }
+function onDragOver(e) { e.preventDefault(); document.getElementById('drop-zone').classList.add('drag-over'); }
+function onDragLeave() { document.getElementById('drop-zone').classList.remove('drag-over'); }
+function onDrop(e) { e.preventDefault(); document.getElementById('drop-zone').classList.remove('drag-over'); if(e.dataTransfer.files[0]) readFile(e.dataTransfer.files[0]); }
+function onFileSelect(e) { if(e.target.files[0]) readFile(e.target.files[0]); }
+function readFile(file) { const r=new FileReader(); r.onload=e=>{document.getElementById('import-text').value=e.target.result;}; r.readAsText(file); }
+async function doImport() {
+  const text = document.getElementById('import-text').value;
+  const category = document.getElementById('import-cat').value||'Imported';
+  if (!text.trim()) { toast(t('toast_nothing'), true); return; }
+  const res = await fetch('/api/import', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({text, category})});
+  const r = await res.json();
+  if (r.ok) { toast(t('toast_imported')(r.count)); closeImportModal(); loadAll(); }
+  else toast(r.error, true);
+}
+
+// ─── Export ──────────────────────────────────────────────
+async function showExportModal() {
+  const q=document.getElementById('search').value;
+  const prefix=document.getElementById('global-prefix').value;
+  const suffix=document.getElementById('global-suffix').value;
+  const params=new URLSearchParams();
+  if(q) params.set('q',q);
+  if(activeCat) params.set('category',activeCat);
+  if(activeTag) params.set('tag',activeTag);
+  if(prefix) params.set('prefix',prefix);
+  if(suffix) params.set('suffix',suffix);
+  const res=await fetch('/api/export?'+params);
+  const data=await res.json();
+  document.getElementById('export-preview').value=data.text;
+  document.getElementById('export-count').textContent=t('result_prompts')(data.count);
+  document.getElementById('export-modal').classList.remove('hidden');
+}
+function closeExportModal() { document.getElementById('export-modal').classList.add('hidden'); }
+function downloadExport() {
+  const text=document.getElementById('export-preview').value;
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([text],{type:'text/plain'}));
+  a.download='prompts_export.txt'; a.click();
+  toast(t('toast_downloaded'));
+}
+
+// ─── Settings ────────────────────────────────────────────
+function showSettingsModal() {
+  document.getElementById('s-prefix').value=document.getElementById('global-prefix').value;
+  document.getElementById('s-suffix').value=document.getElementById('global-suffix').value;
+  document.getElementById('settings-modal').classList.remove('hidden');
+}
+function closeSettingsModal() { document.getElementById('settings-modal').classList.add('hidden'); }
+async function saveSettings() {
+  const prefix=document.getElementById('s-prefix').value;
+  const suffix=document.getElementById('s-suffix').value;
+  document.getElementById('global-prefix').value=prefix;
+  document.getElementById('global-suffix').value=suffix;
+  await fetch('/api/settings',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({global_prefix:prefix,global_suffix:suffix})});
+  toast(t('toast_saved')); closeSettingsModal();
+}
+function saveSettingsDebounced() {
+  clearTimeout(settingsDebounceTimer);
+  settingsDebounceTimer=setTimeout(async()=>{
+    const prefix=document.getElementById('global-prefix').value;
+    const suffix=document.getElementById('global-suffix').value;
+    await fetch('/api/settings',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({global_prefix:prefix,global_suffix:suffix})});
+  },800);
+}
+
+// ─── Demo ─────────────────────────────────────────────────
+async function loadDemo() {
+  if (!confirm(t('confirm_demo'))) return;
+  const res=await fetch('/api/demo',{method:'POST'});
+  const r=await res.json();
+  if(r.ok){toast(t('toast_imported')(r.count));loadAll();}
+}
+
+// ─── Helpers ──────────────────────────────────────────────
+function toast(msg, err=false) {
+  const el=document.createElement('div');
+  el.className='toast'+(err?' error':'');
+  el.textContent=msg;
+  document.body.appendChild(el);
+  setTimeout(()=>el.remove(),3000);
+}
+function esc(s){return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');}
+
+['edit-modal','import-modal','export-modal','settings-modal'].forEach(id=>{
+  document.getElementById(id).addEventListener('click',e=>{if(e.target===e.currentTarget)document.getElementById(id).classList.add('hidden');});
+});
+
+applyLang();
+loadAll();
+</script>
+</body>
+</html>
